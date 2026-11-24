@@ -4,16 +4,14 @@ document.getElementById('year').textContent = new Date().getFullYear();
 // 다크 모드 전환
 const root = document.documentElement;
 const themeBtn = document.querySelector('.theme-toggle');
-const isDark = () =>
-  root.dataset.theme
-    ? root.dataset.theme === 'dark'
-    : window.matchMedia('(prefers-color-scheme: dark)').matches;
+// 기본은 밝은 테마, 버튼을 눌렀을 때만 다크 모드
+const isDark = () => root.dataset.theme === 'dark';
 const syncIcon = () => (themeBtn.textContent = isDark() ? '☀️' : '🌙');
 syncIcon();
 themeBtn.addEventListener('click', () => {
   const next = isDark() ? 'light' : 'dark';
   root.dataset.theme = next;
-  try { localStorage.setItem('theme', next); } catch (e) {}
+  try { localStorage.setItem('theme-v2', next); } catch (e) {}
   syncIcon();
 });
 
