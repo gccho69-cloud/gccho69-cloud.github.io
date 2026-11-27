@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5년 일기 달력 | 조규철</title>
+<script>try{const t=localStorage.getItem('theme-v2');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f2ea; --paper:#fffdf8; --ink:#2b2622; --muted:#8a8178; --line:#e6ddd0;
+  --accent:#ff4f8b; --accent-soft:#ffe6ef; --sun:#c2392d; --sat:#2d63c2;
+  --y0:#c2552d; --y1:#d08a2b; --y2:#5f9a4a; --y3:#3c7fb0; --y4:#8a5bb0;
+  --shadow:0 10px 40px rgba(60,40,20,.18);
+}
+:root[data-theme="dark"]{
+  --bg:#1c1a18; --paper:#262320; --ink:#ece6de; --muted:#9a9087; --line:#3a352f;
+  --accent:#ff6f9f; --accent-soft:#4a2440; --sun:#ef6b5e; --sat:#6b9bef;
+  --shadow:0 10px 40px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.title{font-family:"Gowun Batang",serif;font-size:28px;font-weight:700;display:flex;align-items:baseline;gap:10px;flex:1;min-width:220px}
+.title small{font-family:"Noto Sans KR";font-size:13px;color:var(--muted);font-weight:400}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 12px;font-size:14px}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.35;cursor:default;border-color:var(--line)}
+a.btn{text-decoration:none;color:inherit}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.icon-btn{width:38px;height:38px;display:inline-grid;place-items:center;padding:0}
+.nav{display:flex;gap:6px;align-items:center}
+.menu{position:relative}
+.menu-pop{position:absolute;right:0;top:44px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;min-width:200px;z-index:20;display:none}
+.menu-pop.open{display:block}
+.menu-pop button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:8px;font-size:14px}
+.menu-pop button:hover{background:var(--accent-soft)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:0 0 10px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+.cal{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--line)}
+.wk div{padding:10px;text-align:center;font-size:13px;color:var(--muted);font-weight:500}
+.wk div:first-child{color:var(--sun)} .wk div:last-child{color:var(--sat)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.cell{position:relative;min-height:112px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px;text-align:left;background:none;border-top:0;border-left:0;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+.cell:nth-child(7n){border-right:0}
+.cell:hover{background:var(--accent-soft)}
+.cell.other{opacity:.38}
+.cell .num{font-weight:700;font-size:14px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;position:relative;z-index:1}
+.cell.sun .num{color:var(--sun)} .cell.sat .num{color:var(--sat)}
+.cell.today .num{background:var(--accent);color:#fff}
+.cell .snip{font-size:12px;line-height:1.35;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;position:relative;z-index:1}
+.cell.has-photo .snip{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.cell .thumb{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.9}
+.cell .thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.05) 45%,rgba(0,0,0,.45))}
+.cell.has-photo .num{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.cell.today.has-photo .num{text-shadow:none}
+.cell .dots{margin-top:auto;display:flex;gap:3px;position:relative;z-index:1}
+.cell .dots .dot{box-shadow:0 0 0 1.5px var(--paper)}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(30,20,10,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.overlay.open{display:flex}
+.modal{background:var(--paper);border-radius:18px;box-shadow:var(--shadow);width:min(1040px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden}
+.modal.wide{width:min(1400px,100%)}
+.m-head{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.m-date{font-family:"Gowun Batang",serif;font-size:22px;font-weight:700;flex:1;min-width:0}
+.m-date small{font-family:"Noto Sans KR";font-size:13px;color:var(--muted);font-weight:400;margin-left:6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;padding:7px 12px;font-size:13px}
+.seg button.on{background:var(--accent);color:#fff}
+.m-body.solo{grid-template-columns:1fr}
+.modal:has(.m-body.solo){width:min(760px,100%)}
+.m-body{display:grid;grid-template-columns:1.1fr 1fr;min-height:0;flex:1;overflow:hidden}
+.pane{padding:16px;overflow:auto;min-height:0}
+.pane+.pane{border-left:1px solid var(--line);background:color-mix(in srgb,var(--bg) 55%,var(--paper))}
+.pane h3{margin:0 0 10px;font-size:14px;color:var(--muted);font-weight:500;display:flex;align-items:center;gap:8px}
+textarea{width:100%;min-height:220px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:16px/1.7 "Gowun Batang",serif;background:var(--paper);color:var(--ink);
+  background-image:linear-gradient(transparent calc(1.7em - 1px),var(--line) 0);background-size:100% 1.7em;background-attachment:local;background-position:0 12px}
+textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.save-state{font-size:12px;color:var(--muted);margin-left:auto}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:12px}
+.ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.ph .del{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:1}
+.drop{border:2px dashed var(--line);border-radius:10px;aspect-ratio:1;display:grid;place-items:center;text-align:center;font-size:12px;color:var(--muted);cursor:pointer;padding:6px}
+.drop:hover,.drop.over{border-color:var(--accent);color:var(--accent)}
+.actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.danger{color:var(--sun)}
+
+/* timeline */
+.tl{position:relative;padding-left:22px}
+.tl::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tl-item{position:relative;margin-bottom:14px}
+.tl-item::before{content:"";position:absolute;left:-20px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--paper)}
+.tl-card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tl-card.empty{background:transparent;border-style:dashed}
+.tl-top{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.tl-ago{font-weight:700;color:var(--c);font-size:14px}
+.tl-date{font-size:12px;color:var(--muted)}
+.tl-go{margin-left:auto;border:0;background:none;color:var(--accent);font-size:12px;padding:2px 4px}
+.tl-text{font:15px/1.65 "Gowun Batang",serif;white-space:pre-wrap;word-break:break-word}
+.tl-empty{font-size:13px;color:var(--muted)}
+.strip{display:flex;gap:6px;margin-top:8px;overflow-x:auto}
+.strip img{width:72px;height:72px;object-fit:cover;border-radius:8px;flex:none;cursor:zoom-in}
+
+/* compare columns */
+.cmp{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:0;overflow:auto;flex:1;min-height:0}
+.col{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.col:last-child{border-right:0}
+.col-h{padding:10px 12px;border-bottom:3px solid var(--c);position:sticky;top:0;background:var(--paper)}
+.col-h b{color:var(--c)} .col-h div{font-size:12px;color:var(--muted)}
+.col-b{padding:12px;flex:1}
+.col-b .photos{grid-template-columns:1fr 1fr}
+.col.current{background:var(--accent-soft)}
+
+/* lightbox */
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:80;padding:16px}
+.lb.open{display:flex}
+.lb img{max-width:100%;max-height:100%;border-radius:6px}
+.lb button{position:absolute;top:14px;right:14px;background:rgba(255,255,255,.15);border:0;color:#fff;width:40px;height:40px;border-radius:50%;font-size:20px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:90}
+.toast.show{opacity:1}
+
+@media (max-width:760px){
+  .cell{min-height:72px;padding:4px}
+  .cell .snip{display:none}
+  .cell .num{font-size:13px;width:22px;height:22px}
+  .title{font-size:22px}
+  .m-head{flex-wrap:wrap}
+  .m-date{order:-1;flex-basis:100%}
+  .m-head .seg{flex:1}
+  .m-head .seg button{flex:1}
+  .m-body{display:block;overflow:auto}
+  .pane{overflow:visible}
+  .pane+.pane{border-left:0;border-top:1px solid var(--line)}
+  .m-date{font-size:18px}
+  .cmp{grid-template-columns:repeat(5,78vw)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <a class="btn home" href="../" aria-label="홈으로">← 홈</a>
+    <div class="title"><span id="ym"></span><small>5년 일기 달력</small></div>
+    <div class="nav">
+      <button class="btn icon-btn" id="prevM" aria-label="이전 달">◀</button>
+      <button class="btn" id="todayBtn">오늘</button>
+      <button class="btn icon-btn" id="nextM" aria-label="다음 달">▶</button>
+      <div class="menu">
+        <button class="btn icon-btn" id="menuBtn" aria-label="메뉴">☰</button>
+        <div class="menu-pop" id="menuPop">
+          <button id="exportBtn">💾 백업 파일로 내보내기</button>
+          <button id="importBtn">📂 백업 파일 가져오기</button>
+          <button id="themeBtn">🌓 밝게/어둡게 전환</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <div class="legend" id="legend"></div>
+  <div class="cal">
+    <div class="wk"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal" role="dialog" aria-modal="true">
+    <div class="m-head">
+      <button class="btn icon-btn" id="prevD" aria-label="전날">‹</button>
+      <div class="m-date" id="mDate"></div>
+      <div class="seg" id="viewSeg">
+        <button data-v="timeline" class="on">타임라인</button>
+        <button data-v="compare">5년 나란히</button>
+      </div>
+      <button class="btn icon-btn" id="nextD" aria-label="다음날">›</button>
+      <button class="btn icon-btn" id="closeM" aria-label="닫기">✕</button>
+    </div>
+    <div class="m-body" id="mBody">
+      <section class="pane">
+        <h3>✏️ 이 날의 일기 <span class="save-state" id="saveState"></span></h3>
+        <textarea id="txt" placeholder="오늘 있었던 일을 적어 보세요…"></textarea>
+        <div class="photos" id="photos"></div>
+        <input type="file" id="fileIn" accept="image/*" multiple hidden>
+        <div class="actions">
+          <button class="btn danger" id="delEntry">이 날 기록 삭제</button>
+        </div>
+      </section>
+      <section class="pane" id="pastPane">
+        <h3>🕰️ 지난 해 오늘</h3>
+        <div class="tl" id="tl"></div>
+      </section>
+    </div>
+    <div class="cmp" id="cmp" hidden></div>
+  </div>
+</div>
+
+<div class="lb" id="lb"><img id="lbImg" alt=""><button id="lbClose" aria-label="닫기">✕</button></div>
+<input type="file" id="importIn" accept="application/json,.json" hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+const START = '2026-12-01';      // 일기 시작일 — 이전 날짜는 표시하지 않음
+const YEARS = 5;                    // 한 날짜에 보여줄 연도 수 (선택 연도 + 과거 4년)
+const YCOLORS = ['--y0','--y1','--y2','--y3','--y4'];
+const WD = ['일','월','화','수','목','금','토'];
+const $ = id => document.getElementById(id);
+
+/* ---------- IndexedDB ---------- */
+let db;
+function openDB(){
+  return new Promise((res,rej)=>{
+    const r = indexedDB.open('diary5y',1);
+    r.onupgradeneeded = () => r.result.createObjectStore('entries',{keyPath:'date'});
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function tx(mode){ return db.transaction('entries',mode).objectStore('entries'); }
+const dbAll = () => new Promise((res,rej)=>{ const r=tx('readonly').getAll(); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
+const dbPut = e => new Promise((res,rej)=>{ const r=tx('readwrite').put(e); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); });
+const dbDel = k => new Promise((res,rej)=>{ const r=tx('readwrite').delete(k); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); });
+
+const entries = new Map();          // date -> {date,text,photos:[{id,blob}],updated}
+const urlCache = new WeakMap();
+const urlOf = blob => { let u=urlCache.get(blob); if(!u){u=URL.createObjectURL(blob);urlCache.set(blob,u);} return u; };
+
+/* ---------- date utils ---------- */
+const pad = n => String(n).padStart(2,'0');
+const key = (y,m,d) => `${y}-${pad(m+1)}-${pad(d)}`;
+const parse = k => { const [y,m,d]=k.split('-').map(Number); return {y,m:m-1,d}; };
+const dim = (y,m) => new Date(y,m+1,0).getDate();
+const wday = (y,m,d) => new Date(y,m,d).getDay();
+const fmt = (y,m,d) => `${y}년 ${m+1}월 ${d}일 (${WD[wday(y,m,d)]})`;
+const now = new Date();
+const TODAY = key(now.getFullYear(),now.getMonth(),now.getDate());
+const isEmpty = e => !e || (!e.text?.trim() && !(e.photos?.length));
+
+/* ---------- calendar ---------- */
+let viewY = now.getFullYear(), viewM = now.getMonth();
+const SY = +START.slice(0,4), SM = +START.slice(5,7)-1;
+const beforeStart = (y,m) => y<SY || (y===SY && m<SM);
+const clampView = () => { if(beforeStart(viewY,viewM)){ viewY=SY; viewM=SM; } };
+clampView();
+function renderLegend(){
+  const yrs = Array.from({length:YEARS},(_,i)=>i).slice(1).filter(i=>!beforeStart(viewY-i,11));
+  $('legend').innerHTML = yrs.length ? yrs.map(i =>
+    `<span><i class="dot" style="background:var(${YCOLORS[i]})"></i>${i}년 전 (${viewY-i})</span>`).join('')
+    + `<span style="margin-left:auto">점 = 지난 해 같은 날 기록 있음</span>`
+    : `<span>${SY}년 ${SM+1}월부터 기록을 시작합니다. 1년이 지나면 ‘지난 해 오늘’이 함께 보입니다.</span>`;
+}
+function renderCal(){
+  $('ym').textContent = `${viewY}년 ${viewM+1}월`;
+  renderLegend();
+  $('prevM').disabled = (viewY===SY && viewM===SM);
+  const first = wday(viewY,viewM,1);
+  const grid = $('grid'); grid.innerHTML='';
+  const total = Math.ceil((first+dim(viewY,viewM))/7)*7;
+  for(let i=0;i<total;i++){
+    const dt = new Date(viewY,viewM,1-first+i);
+    const y=dt.getFullYear(), m=dt.getMonth(), d=dt.getDate(), k=key(y,m,d);
+    const e = entries.get(k);
+    const c = document.createElement('button');
+    c.className='cell'; c.type='button';
+    if(k<START){ c.classList.add('other'); c.disabled=true; c.innerHTML=''; grid.appendChild(c); continue; }
+    if(m!==viewM) c.classList.add('other');
+    const w=dt.getDay(); if(w===0)c.classList.add('sun'); if(w===6)c.classList.add('sat');
+    if(k===TODAY) c.classList.add('today');
+    let html='';
+    if(e?.photos?.length){ c.classList.add('has-photo'); html+=`<div class="thumb" style="background-image:url(${urlOf(e.photos[0].blob)})"></div>`; }
+    html+=`<span class="num">${d}</span>`;
+    if(e?.text) html+=`<span class="snip"></span>`;
+    let dots='';
+    for(let i=1;i<YEARS;i++){
+      const pk = key(y-i,m,d);
+      if(dim(y-i,m)>=d && !isEmpty(entries.get(pk))) dots+=`<i class="dot" title="${i}년 전 기록" style="background:var(${YCOLORS[i]})"></i>`;
+    }
+    if(dots) html+=`<span class="dots">${dots}</span>`;
+    c.innerHTML=html;
+    if(e?.text) c.querySelector('.snip').textContent=e.text;
+    c.setAttribute('aria-label', fmt(y,m,d));
+    c.onclick=()=>openDay(k);
+    grid.appendChild(c);
+  }
+}
+$('prevM').onclick=()=>{ if(--viewM<0){viewM=11;viewY--;} clampView(); renderCal(); };
+$('nextM').onclick=()=>{ if(++viewM>11){viewM=0;viewY++;} renderCal(); };
+$('todayBtn').onclick=()=>{ viewY=now.getFullYear(); viewM=now.getMonth(); clampView(); renderCal(); };
+
+/* ---------- day popup ---------- */
+let cur=null, view='timeline', saveTimer=null;
+try{ view = localStorage.getItem('diary5y-view') || 'timeline'; }catch{}
+function getEntry(k){ return entries.get(k) || {date:k,text:'',photos:[]}; }
+
+async function persist(e){
+  e.updated = Date.now();
+  if(isEmpty(e)){ entries.delete(e.date); await dbDel(e.date); }
+  else { entries.set(e.date,e); await dbPut(e); }
+}
+function openDay(k){
+  flushSave();
+  cur = k;
+  const {y,m,d}=parse(k);
+  $('mDate').innerHTML = `${fmt(y,m,d)}${k===TODAY?'<small>오늘</small>':''}`;
+  const e=getEntry(k);
+  $('txt').value=e.text||'';
+  $('saveState').textContent = e.updated ? '저장됨' : '';
+  renderPhotos(); renderPast(); setView(view);
+  $('overlay').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeDay(){
+  flushSave();
+  $('overlay').classList.remove('open');
+  document.body.style.overflow='';
+  cur=null; renderCal();
+}
+function shiftDay(n){
+  const {y,m,d}=parse(cur); const dt=new Date(y,m,d+n);
+  if(key(dt.getFullYear(),dt.getMonth(),dt.getDate())<START) return;
+  viewY=dt.getFullYear(); viewM=dt.getMonth();
+  openDay(key(dt.getFullYear(),dt.getMonth(),dt.getDate()));
+}
+$('closeM').onclick=closeDay;
+$('prevD').onclick=()=>shiftDay(-1);
+$('nextD').onclick=()=>shiftDay(1);
+$('overlay').addEventListener('mousedown',ev=>{ if(ev.target===$('overlay')) closeDay(); });
+document.addEventListener('keydown',ev=>{
+  if($('lb').classList.contains('open')){ if(ev.key==='Escape') $('lb').classList.remove('open'); return; }
+  if(!cur) return;
+  if(ev.key==='Escape') closeDay();
+  if(document.activeElement===$('txt')) return;
+  if(ev.key==='ArrowLeft') shiftDay(-1);
+  if(ev.key==='ArrowRight') shiftDay(1);
+});
+
+/* text autosave */
+$('txt').addEventListener('input',()=>{
+  $('saveState').textContent='입력 중…';
+  clearTimeout(saveTimer); saveTimer=setTimeout(flushSave,600);
+});
+function flushSave(){
+  if(!cur || saveTimer===null) return;
+  clearTimeout(saveTimer); saveTimer=null;
+  const e=getEntry(cur); e.text=$('txt').value;
+  persist(e).then(()=>{ $('saveState').textContent='저장됨 ✓'; if(view==='compare') renderCompare(); });
+}
+window.addEventListener('beforeunload',flushSave);
+
+/* photos */
+function renderPhotos(){
+  const e=getEntry(cur), box=$('photos'); box.innerHTML='';
+  (e.photos||[]).forEach(p=>{
+    const el=document.createElement('div'); el.className='ph';
+    el.innerHTML=`<img alt="사진"><button class="del" title="사진 삭제">×</button>`;
+    el.querySelector('img').src=urlOf(p.blob);
+    el.querySelector('img').onclick=()=>openLB(p.blob);
+    el.querySelector('.del').onclick=async()=>{
+      if(!confirm('이 사진을 삭제할까요?')) return;
+      flushSave();
+      const e2=getEntry(cur); e2.photos=e2.photos.filter(x=>x.id!==p.id);
+      await persist(e2); renderPhotos(); if(view==='compare') renderCompare();
+    };
+    box.appendChild(el);
+  });
+  const add=document.createElement('div'); add.className='drop';
+  add.innerHTML='📷<br>사진 추가<br><span style="font-size:11px">클릭 또는 끌어놓기</span>';
+  add.onclick=()=>$('fileIn').click();
+  add.ondragover=ev=>{ev.preventDefault();add.classList.add('over');};
+  add.ondragleave=()=>add.classList.remove('over');
+  add.ondrop=ev=>{ev.preventDefault();add.classList.remove('over');addPhotos(ev.dataTransfer.files);};
+  box.appendChild(add);
+}
+$('fileIn').onchange=ev=>{ addPhotos(ev.target.files); ev.target.value=''; };
+async function shrink(file){
+  try{
+    const bmp = await createImageBitmap(file,{imageOrientation:'from-image'});
+    const s = Math.min(1,1600/Math.max(bmp.width,bmp.height));
+    const cv=document.createElement('canvas'); cv.width=Math.round(bmp.width*s); cv.height=Math.round(bmp.height*s);
+    cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
+    return await new Promise(r=>cv.toBlob(r,'image/jpeg',.86));
+  }catch{ return file; }
+}
+async function addPhotos(files){
+  const imgs=[...files].filter(f=>f.type.startsWith('image/'));
+  if(!imgs.length) return;
+  flushSave();
+  const k=cur; $('saveState').textContent='사진 저장 중…';
+  const blobs = await Promise.all(imgs.map(shrink));
+  const e=getEntry(k); e.text = k===cur ? $('txt').value : e.text;
+  e.photos=[...(e.photos||[]), ...blobs.map(b=>({id:crypto.randomUUID?.()||String(Math.random()),blob:b}))];
+  await persist(e);
+  if(k===cur){ renderPhotos(); $('saveState').textContent='저장됨 ✓'; if(view==='compare') renderCompare(); }
+}
+$('delEntry').onclick=async()=>{
+  if(!confirm('이 날의 일기와 사진을 모두 삭제할까요?')) return;
+  clearTimeout(saveTimer); saveTimer=null;
+  entries.delete(cur); await dbDel(cur);
+  $('txt').value=''; $('saveState').textContent=''; renderPhotos();
+  if(view==='compare') renderCompare();
+  toast('삭제했습니다');
+};
+
+/* past years — timeline */
+function pastList(){
+  const {y,m,d}=parse(cur);
+  return Array.from({length:YEARS},(_,i)=>({i, y:y-i, valid: dim(y-i,m)>=d, k:key(y-i,m,d), m, d}))
+    .filter(p=>p.i===0 || p.k>=START);
+}
+function renderPast(){
+  const tl=$('tl'); tl.innerHTML='';
+  pastList().slice(1).forEach(p=>{
+    const e=entries.get(p.k);
+    const it=document.createElement('div'); it.className='tl-item'; it.style.setProperty('--c',`var(${YCOLORS[p.i]})`);
+    const card=document.createElement('div'); card.className='tl-card'+(isEmpty(e)?' empty':'');
+    card.innerHTML=`<div class="tl-top"><span class="tl-ago">${p.i}년 전</span><span class="tl-date">${p.valid?fmt(p.y,p.m,p.d):`${p.y}년 ${p.m+1}월 ${p.d}일`}</span>${p.valid?`<button class="tl-go">${isEmpty(e)?'작성하기':'열기'} →</button>`:''}</div>`;
+    if(!p.valid) card.insertAdjacentHTML('beforeend',`<div class="tl-empty">${p.y}년에는 이 날짜가 없습니다 (윤년 아님)</div>`);
+    else if(isEmpty(e)) card.insertAdjacentHTML('beforeend',`<div class="tl-empty">이 날의 기록이 없습니다</div>`);
+    else{
+      if(e.text){ const t=document.createElement('div'); t.className='tl-text'; t.textContent=e.text; card.appendChild(t); }
+      if(e.photos?.length){ const s=document.createElement('div'); s.className='strip';
+        e.photos.forEach(ph=>{ const im=document.createElement('img'); im.src=urlOf(ph.blob); im.alt=''; im.onclick=()=>openLB(ph.blob); s.appendChild(im); });
+        card.appendChild(s); }
+    }
+    const go=card.querySelector('.tl-go'); if(go) go.onclick=()=>{ viewY=p.y; viewM=p.m; openDay(p.k); };
+    it.appendChild(card); tl.appendChild(it);
+  });
+}
+
+/* past years — side-by-side compare */
+function renderCompare(){
+  const box=$('cmp'); box.innerHTML='';
+  pastList().slice().reverse().forEach(p=>{
+    const e=entries.get(p.k);
+    const col=document.createElement('div'); col.className='col'+(p.i===0?' current':''); col.style.setProperty('--c',`var(${YCOLORS[p.i]})`);
+    col.innerHTML=`<div class="col-h"><b>${p.y}년</b> ${p.i===0?'· 선택한 날':`· ${p.i}년 전`}<div>${p.valid?fmt(p.y,p.m,p.d):'날짜 없음 (윤년 아님)'}</div></div><div class="col-b"></div>`;
+    const b=col.querySelector('.col-b');
+    if(p.valid && !isEmpty(e)){
+      if(e.text){ const t=document.createElement('div'); t.className='tl-text'; t.textContent=e.text; b.appendChild(t); }
+      if(e.photos?.length){ const g=document.createElement('div'); g.className='photos';
+        e.photos.forEach(ph=>{ const w=document.createElement('div'); w.className='ph'; const im=document.createElement('img'); im.src=urlOf(ph.blob); im.alt=''; im.onclick=()=>openLB(ph.blob); w.appendChild(im); g.appendChild(w); });
+        b.appendChild(g); }
+    } else if(p.valid) b.innerHTML='<div class="tl-empty">기록 없음</div>';
+    if(p.valid && p.i!==0){ const go=document.createElement('button'); go.className='btn'; go.style.marginTop='12px'; go.textContent=isEmpty(e)?'작성하기':'이 날 편집';
+      go.onclick=()=>{ viewY=p.y; viewM=p.m; openDay(p.k); setView('timeline'); }; b.appendChild(go); }
+    if(p.i===0){ const go=document.createElement('button'); go.className='btn primary'; go.style.marginTop='12px'; go.textContent='편집하기';
+      go.onclick=()=>setView('timeline'); b.appendChild(go); }
+    box.appendChild(col);
+  });
+}
+function setView(v){
+  const hasPast = pastList().length>1;
+  $('viewSeg').hidden = !hasPast;
+  $('pastPane').hidden = !hasPast;
+  $('mBody').classList.toggle('solo',!hasPast);
+  if(!hasPast) v='timeline'; else { view=v; try{localStorage.setItem('diary5y-view',v);}catch{} }
+  [...$('viewSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  const cmp=v==='compare';
+  $('mBody').hidden=cmp; $('cmp').hidden=!cmp; $('modal').classList.toggle('wide',cmp);
+  if(cmp){ flushSave(); renderCompare(); } else renderPast();
+}
+$('viewSeg').onclick=ev=>{ const v=ev.target.dataset?.v; if(v) setView(v); };
+
+/* lightbox */
+function openLB(blob){ $('lbImg').src=urlOf(blob); $('lb').classList.add('open'); }
+$('lbClose').onclick=()=>$('lb').classList.remove('open');
+$('lb').onclick=ev=>{ if(ev.target===$('lb')) $('lb').classList.remove('open'); };
+
+/* ---------- menu: backup / import / sample / theme ---------- */
+$('menuBtn').onclick=ev=>{ ev.stopPropagation(); $('menuPop').classList.toggle('open'); };
+document.addEventListener('click',()=>$('menuPop').classList.remove('open'));
+const blobToData = b => new Promise(r=>{ const f=new FileReader(); f.onload=()=>r(f.result); f.readAsDataURL(b); });
+const dataToBlob = async u => (await fetch(u)).blob();
+$('exportBtn').onclick=async()=>{
+  flushSave();
+  const out=[];
+  for(const e of entries.values()) out.push({date:e.date,text:e.text,updated:e.updated,photos:await Promise.all((e.photos||[]).map(p=>blobToData(p.blob)))});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'diary5y',version:1,entries:out})],{type:'application/json'}));
+  a.download=`일기백업-${TODAY}.json`; a.click();
+  toast(`${out.length}개의 일기를 내보냈습니다`);
+};
+$('importBtn').onclick=()=>$('importIn').click();
+$('importIn').onchange=async ev=>{
+  const f=ev.target.files[0]; ev.target.value=''; if(!f) return;
+  try{
+    const data=JSON.parse(await f.text());
+    let n=0;
+    for(const r of data.entries||[]){
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) continue;
+      const e={date:r.date,text:r.text||'',updated:r.updated||Date.now(),photos:[]};
+      for(const u of r.photos||[]) e.photos.push({id:String(Math.random()).slice(2),blob:await dataToBlob(u)});
+      entries.set(e.date,e); await dbPut(e); n++;
+    }
+    renderCal(); toast(`${n}개의 일기를 가져왔습니다`);
+  }catch(err){ alert('백업 파일을 읽을 수 없습니다: '+err.message); }
+};
+$('themeBtn').onclick=()=>{
+  const r=document.documentElement;
+  r.dataset.theme = r.dataset.theme==='dark'?'light':'dark'; try{localStorage.setItem('theme-v2',r.dataset.theme);}catch{}
+};
+
+let tt; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2200); }
+
+/* ---------- boot ---------- */
+openDB().then(async d=>{ db=d; (await dbAll()).forEach(e=>entries.set(e.date,e)); renderCal(); })
+  .catch(err=>{ renderCal(); alert('이 브라우저에서는 저장소(IndexedDB)를 사용할 수 없어 기록이 저장되지 않습니다.\n'+err); });
+})();
+</script>
+</body>
+</html>
