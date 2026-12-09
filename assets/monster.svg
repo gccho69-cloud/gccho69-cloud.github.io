@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 520" role="img" aria-labelledby="t">
+  <title id="t">파란 몬스터</title>
+  <defs>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#58a6ff"/>
+      <stop offset="1" stop-color="#3a86f5"/>
+    </linearGradient>
+    <linearGradient id="iris" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1f6e"/>
+      <stop offset=".5" stop-color="#1b56d8"/>
+      <stop offset="1" stop-color="#4fe0ff"/>
+    </linearGradient>
+    <linearGradient id="horn" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffaf0"/>
+      <stop offset="1" stop-color="#ffe2a8"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff9c4"/>
+      <stop offset=".5" stop-color="#ffe066"/>
+      <stop offset="1" stop-color="#ffe066" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="headClip"><path d="M240 86 C332 86 398 142 398 222 C398 302 332 342 240 342 C148 342 82 302 82 222 C82 142 148 86 240 86 Z"/></clipPath>
+    <clipPath id="bodyClip"><path d="M178 322 C160 378 164 440 200 458 L280 458 C316 440 320 378 302 322 Z"/></clipPath>
+    <clipPath id="eyeL"><ellipse cx="178" cy="226" rx="38" ry="48"/></clipPath>
+    <clipPath id="eyeR"><ellipse cx="302" cy="226" rx="38" ry="48"/></clipPath>
+    <clipPath id="mouthClip"><path d="M214 282 Q240 276 266 282 Q264 320 240 322 Q216 320 214 282 Z"/></clipPath>
+    <g id="star"><path d="M0 -14 C2 -4 4 -2 14 0 C4 2 2 4 0 14 C-2 4 -4 2 -14 0 C-4 -2 -2 -4 0 -14 Z"/></g>
+  </defs>
+
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="240" cy="486" rx="120" ry="14" fill="#0b2a6b" opacity=".14"/>
+
+    <!-- 꼬리 -->
+    <path d="M292 424 C338 456 398 448 408 404 C410 392 402 386 394 390 C388 420 348 426 304 404 Z" fill="url(#skin)" stroke="#12306e" stroke-width="5"/>
+    <path d="M300 426 C340 448 388 442 402 412 C392 434 346 438 306 416 Z" fill="#2563d9"/>
+    <circle cx="404" cy="378" r="30" fill="url(#glow)"/>
+    <use href="#star" transform="translate(404 378) scale(1.25)" fill="#fff3a8" stroke="#e0a11a" stroke-width="2"/>
+
+    <!-- 다리 -->
+    <ellipse cx="200" cy="462" rx="36" ry="20" fill="url(#skin)" stroke="#12306e" stroke-width="5"/>
+    <ellipse cx="280" cy="462" rx="36" ry="20" fill="url(#skin)" stroke="#12306e" stroke-width="5"/>
+    <g fill="url(#horn)" stroke="#12306e" stroke-width="3">
+      <path d="M172 470 q6 -12 12 0 z"/><path d="M190 474 q6 -12 12 0 z"/><path d="M208 472 q6 -12 12 0 z"/>
+      <path d="M260 472 q6 -12 12 0 z"/><path d="M278 474 q6 -12 12 0 z"/><path d="M296 470 q6 -12 12 0 z"/>
+    </g>
+
+    <!-- 몸통 -->
+    <path d="M178 322 C160 378 164 440 200 458 L280 458 C316 440 320 378 302 322 Z" fill="url(#skin)" stroke="#12306e" stroke-width="5"/>
+    <g clip-path="url(#bodyClip)">
+      <path d="M270 322 C300 370 300 430 268 460 L330 460 L330 322 Z" fill="#2563d9"/>
+      <ellipse cx="238" cy="408" rx="42" ry="50" fill="#eef8ff"/>
+      <path d="M204 392 Q238 402 272 392 M200 414 Q238 424 276 414 M206 436 Q238 446 270 436" fill="none" stroke="#b9dcff" stroke-width="3"/>
+    </g>
+
+    <!-- 팔 -->
+    <path d="M190 352 C162 344 138 318 120 326 C104 334 110 358 128 366 C150 376 174 380 192 376 Z" fill="url(#skin)" stroke="#12306e" stroke-width="5"/>
+    <path d="M292 354 C320 362 344 380 342 400 C340 414 320 414 310 402 C302 392 294 382 288 374 Z" fill="url(#skin)" stroke="#12306e" stroke-width="5"/>
+    <path d="M300 372 C316 382 330 394 334 406 C326 412 316 408 310 402 Z" fill="#2563d9"/>
+
+    <!-- 귀 지느러미 -->
+    <g id="fin">
+      <path d="M100 176 C66 138 40 146 26 172 C48 176 54 196 42 220 C68 230 92 220 104 204 Z" fill="#7cc0ff" stroke="#12306e" stroke-width="5"/>
+      <path d="M92 186 C70 168 54 168 44 176 M94 200 C78 198 66 204 56 214" fill="none" stroke="#3a86f5" stroke-width="3"/>
+    </g>
+    <use href="#fin" transform="translate(480 0) scale(-1 1)"/>
+
+    <!-- 뿔 -->
+    <g id="hornShape">
+      <path d="M160 112 C142 78 148 46 172 28 C180 56 198 78 208 96 Z" fill="url(#horn)" stroke="#12306e" stroke-width="5"/>
+      <path d="M186 96 C174 78 168 58 170 40 C176 60 192 80 202 94 Z" fill="#f2c877" opacity=".75"/>
+    </g>
+    <use href="#hornShape" transform="translate(480 0) scale(-1 1)"/>
+
+    <!-- 머리 -->
+    <path d="M240 86 C332 86 398 142 398 222 C398 302 332 342 240 342 C148 342 82 302 82 222 C82 142 148 86 240 86 Z" fill="url(#skin)" stroke="#12306e" stroke-width="5"/>
+    <g clip-path="url(#headClip)">
+      <path d="M82 262 C150 326 330 326 398 248 L398 346 L82 346 Z" fill="#2563d9"/>
+      <path d="M352 110 C392 160 402 230 372 300 L410 300 L410 100 Z" fill="#2563d9"/>
+      <ellipse cx="158" cy="130" rx="62" ry="22" transform="rotate(-24 158 130)" fill="#a8d8ff" opacity=".85"/>
+      <ellipse cx="118" cy="168" rx="10" ry="6" transform="rotate(-40 118 168)" fill="#fff" opacity=".9"/>
+    </g>
+
+    <!-- 머리털 -->
+    <path d="M210 96 C214 66 230 52 250 42 C244 60 250 72 258 80 C268 64 282 58 298 58 C284 72 276 86 274 100 Z" fill="#7cc0ff" stroke="#12306e" stroke-width="5"/>
+
+    <!-- 눈 -->
+    <g id="eyes">
+      <g>
+        <ellipse cx="178" cy="226" rx="38" ry="48" fill="#fff"/>
+        <g clip-path="url(#eyeL)">
+          <ellipse cx="180" cy="232" rx="31" ry="42" fill="url(#iris)"/>
+          <ellipse cx="180" cy="236" rx="14" ry="21" fill="#061247"/>
+          <path d="M152 252 Q180 280 208 252 Q180 266 152 252 Z" fill="#b6f4ff" opacity=".9"/>
+          <path d="M136 176 H222 V200 Q180 186 136 200 Z" fill="#0a1f6e" opacity=".35"/>
+        </g>
+        <ellipse cx="166" cy="208" rx="12" ry="15" fill="#fff"/>
+        <circle cx="194" cy="250" r="6.5" fill="#fff"/>
+        <circle cx="198" cy="216" r="3" fill="#fff"/>
+        <ellipse cx="178" cy="226" rx="38" ry="48" fill="none" stroke="#12306e" stroke-width="4"/>
+        <path d="M136 208 Q176 160 220 204" fill="none" stroke="#12306e" stroke-width="10"/>
+        <path d="M138 206 L124 194 M148 190 L138 176" fill="none" stroke="#12306e" stroke-width="5"/>
+      </g>
+      <g>
+        <ellipse cx="302" cy="226" rx="38" ry="48" fill="#fff"/>
+        <g clip-path="url(#eyeR)">
+          <ellipse cx="300" cy="232" rx="31" ry="42" fill="url(#iris)"/>
+          <ellipse cx="300" cy="236" rx="14" ry="21" fill="#061247"/>
+          <path d="M272 252 Q300 280 328 252 Q300 266 272 252 Z" fill="#b6f4ff" opacity=".9"/>
+          <path d="M258 176 H344 V200 Q302 186 258 200 Z" fill="#0a1f6e" opacity=".35"/>
+        </g>
+        <ellipse cx="288" cy="208" rx="12" ry="15" fill="#fff"/>
+        <circle cx="316" cy="250" r="6.5" fill="#fff"/>
+        <circle cx="320" cy="216" r="3" fill="#fff"/>
+        <ellipse cx="302" cy="226" rx="38" ry="48" fill="none" stroke="#12306e" stroke-width="4"/>
+        <path d="M260 204 Q304 160 344 208" fill="none" stroke="#12306e" stroke-width="10"/>
+        <path d="M342 206 L356 194 M332 190 L342 176" fill="none" stroke="#12306e" stroke-width="5"/>
+      </g>
+    </g>
+
+    <!-- 눈썹 -->
+    <path d="M150 158 Q170 146 192 152" fill="none" stroke="#12306e" stroke-width="5"/>
+    <path d="M288 152 Q310 146 330 158" fill="none" stroke="#12306e" stroke-width="5"/>
+
+    <!-- 볼 -->
+    <ellipse cx="124" cy="280" rx="22" ry="12" fill="#ff9fb8" opacity=".75"/>
+    <ellipse cx="356" cy="280" rx="22" ry="12" fill="#ff9fb8" opacity=".75"/>
+    <path d="M112 284 l6 -9 M122 285 l6 -9 M132 284 l6 -9 M344 284 l6 -9 M354 285 l6 -9 M364 284 l6 -9" fill="none" stroke="#fff" stroke-width="2.5" opacity=".9"/>
+
+    <!-- 입 -->
+    <path d="M214 282 Q240 276 266 282 Q264 320 240 322 Q216 320 214 282 Z" fill="#7a1f3d" stroke="#12306e" stroke-width="4"/>
+    <g clip-path="url(#mouthClip)">
+      <ellipse cx="240" cy="318" rx="18" ry="12" fill="#ff8fa8"/>
+      <path d="M222 279 L229 296 L237 279 Z" fill="#fff"/>
+      <path d="M244 279 L251 293 L258 279 Z" fill="#fff"/>
+    </g>
+    <path d="M206 280 Q210 284 214 282 M266 282 Q270 284 274 280" fill="none" stroke="#12306e" stroke-width="4"/>
+
+    <!-- 반짝임 -->
+    <use href="#star" transform="translate(58 96) scale(1.1)" fill="#7fe3ff"/>
+    <use href="#star" transform="translate(432 118) scale(.8)" fill="#ffe066"/>
+    <use href="#star" transform="translate(70 380) scale(.7)" fill="#ffe066"/>
+    <use href="#star" transform="translate(438 300) scale(.55)" fill="#7fe3ff"/>
+  </g>
+</svg>

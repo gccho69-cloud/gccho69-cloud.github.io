@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="stylesheet" href="style.css" />
   <script>
     // 페이지 깜빡임 방지: 저장된 테마를 렌더링 전에 적용
@@ -20,12 +21,12 @@
 <body>
   <header class="site-header">
     <nav class="nav container">
-      <a href="#top" class="logo">조규철</a>
+      <a href="#top" class="logo"><img src="assets/favicon.svg" alt="" />조규철 <small>paran.monster</small></a>
       <button class="menu-toggle" aria-label="메뉴 열기" aria-expanded="false">☰</button>
       <ul class="nav-links">
         <li><a href="#about">소개</a></li>
         <li><a href="#projects">프로젝트</a></li>
-        <li><a href="diary/">일기</a></li>
+        <li><a href="diary/">🔒 일기</a></li>
         <li><a href="#contact">연락처</a></li>
         <li><button class="theme-toggle" aria-label="다크 모드 전환">🌙</button></li>
       </ul>
@@ -35,20 +36,23 @@
   <main id="top">
     <!-- 히어로 -->
     <section class="hero container">
-      <p class="eyebrow">안녕하세요 👋</p>
-      <h1>저는 <span class="accent">조규철</span>입니다.</h1>
-      <p class="lead">무언가를 만들고 기록하는 것을 좋아합니다. 이곳은 제 작업과 생각을 모아두는 작은 공간입니다.</p>
-      <div class="hero-actions">
-        <a href="#projects" class="btn btn-primary">프로젝트 보기</a>
-        <a href="#contact" class="btn btn-ghost">연락하기</a>
+      <div>
+        <p class="eyebrow">안녕하세요 👋</p>
+        <h1>저는 <span class="accent">조규철</span>입니다.</h1>
+        <p class="lead">무언가를 만들고 기록하는 것을 좋아합니다. 이곳은 제 작업과 생각을 모아두는 작은 공간입니다.</p>
+        <div class="hero-actions">
+          <a href="#projects" class="btn btn-primary">프로젝트 보기</a>
+          <a href="#contact" class="btn btn-ghost">연락하기</a>
+        </div>
       </div>
+      <div class="hero-monster"><img src="assets/monster.svg" alt="파란 몬스터 캐릭터" width="300" height="325" /></div>
     </section>
 
     <!-- 소개 -->
     <section id="about" class="section container">
       <h2>소개</h2>
       <div class="about-grid">
-        <div class="avatar" aria-hidden="true">규철</div>
+        <div class="avatar" aria-hidden="true"><img src="assets/monster.svg" alt="" /></div>
         <div>
           <p>여기에 자기소개를 적어주세요. 어떤 일을 하는지, 무엇에 관심이 있는지, 요즘 무엇을 배우고 있는지 등을 자유롭게 소개할 수 있습니다.</p>
           <ul class="tags">
@@ -64,8 +68,8 @@
       <div class="cards">
         <article class="card">
           <h3>📅 5년 일기 달력</h3>
-          <p>날짜를 눌러 일기와 사진을 남기고, 해가 지나면 지난 해 같은 날의 기록을 함께 돌아보는 달력입니다.</p>
-          <a href="diary/" class="card-link">일기 쓰러 가기 →</a>
+          <p>날짜를 눌러 일기와 사진을 남기고, 해가 지나면 지난 해 같은 날의 기록을 함께 돌아보는 달력입니다. 암호나 얼굴 인증으로만 열립니다.</p>
+          <a href="diary/" class="card-link">🔒 일기 쓰러 가기 →</a>
         </article>
         <article class="card">
           <h3>프로젝트 2</h3>
