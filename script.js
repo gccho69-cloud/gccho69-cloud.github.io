@@ -25,3 +25,31 @@ menuBtn.addEventListener('click', () => {
 navLinks.querySelectorAll('a').forEach((a) =>
   a.addEventListener('click', () => navLinks.classList.remove('open'))
 );
+
+// 앱으로 설치 (홈 화면에 추가)
+const installBtn = document.getElementById('installBtn');
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installEvt = e;
+  installBtn.hidden = false;
+});
+window.addEventListener('appinstalled', () => { installEvt = null; installBtn.hidden = true; });
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+// iOS는 설치 창을 띄울 수 없어 방법을 안내한다
+if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone) installBtn.hidden = false;
+installBtn.addEventListener('click', async () => {
+  if (installEvt) {
+    installEvt.prompt();
+    await installEvt.userChoice;
+    installEvt = null;
+    installBtn.hidden = true;
+  } else {
+    alert('Safari 아래쪽의 공유 버튼을 누른 뒤 "홈 화면에 추가"를 선택하면 앱처럼 설치됩니다.');
+  }
+});
+
+// 서비스 워커: 설치형 앱과 오프라인 열람 지원
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}

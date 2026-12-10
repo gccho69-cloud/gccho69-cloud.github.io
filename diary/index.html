@@ -2,7 +2,13 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6feb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="일기">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <title>5년 일기 달력 | 조규철</title>
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <script>try{const t=localStorage.getItem('theme-v2');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
@@ -25,7 +31,10 @@
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;}
 button{font:inherit;color:inherit;cursor:pointer}
-.app{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+.app{max-width:1100px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.sync{font-size:12px;color:var(--muted);white-space:nowrap}
+.sync[data-s="err"]{color:var(--sun)}
+.sync:empty{display:none}
 header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .title{font-family:"Gowun Batang",serif;font-size:28px;font-weight:700;display:flex;align-items:baseline;gap:10px;flex:1;min-width:220px}
 .title small{font-family:"Noto Sans KR";font-size:13px;color:var(--muted);font-weight:400}
@@ -153,9 +162,32 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .face-tip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--accent-soft);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:14px}
 .face-tip span{flex:1;min-width:200px}
 
+/* 태블릿 */
+@media (min-width:761px) and (max-width:1024px){
+  .cell{min-height:96px}
+  .m-body{grid-template-columns:1fr 1fr}
+}
+/* 터치 기기: 누르기 쉽게 */
+@media (pointer:coarse){
+  .btn{padding:10px 14px}
+  .icon-btn{width:44px;height:44px}
+  .menu-pop button{padding:13px 14px;font-size:15px}
+  .ph .del{width:30px;height:30px;font-size:16px}
+  .tl-go{padding:8px 6px;font-size:13px}
+}
 @media (max-width:760px){
+  header.top{gap:8px}
+  .title{min-width:0;flex-basis:100%;order:-1}
+  .title small{display:none}
+  .nav{flex:1;justify-content:flex-end}
+  .overlay{padding:0}
+  .modal,.modal.wide{width:100%;height:100%;max-height:none;border-radius:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  .modal:has(.m-body.solo){width:100%}
+  textarea{min-height:180px}
+  .toast{bottom:calc(20px + env(safe-area-inset-bottom));max-width:calc(100% - 32px);text-align:center}
   .cell{min-height:72px;padding:4px}
   .cell .snip{display:none}
+  .cell.has-text:not(.has-photo)::after{content:"";position:absolute;left:50%;top:38px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--accent)}
   .cell .num{font-size:13px;width:22px;height:22px}
   .title{font-size:22px}
   .m-head{flex-wrap:wrap}
@@ -178,9 +210,10 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
     <p class="lock-desc" id="lockDesc">잠시만 기다려 주세요…</p>
     <label class="lock-field"><span>암호</span><input type="password" id="pw" autocomplete="current-password" disabled></label>
     <label class="lock-field" id="pw2Field" hidden><span>암호 확인</span><input type="password" id="pw2" autocomplete="new-password"></label>
+    <label class="lock-field" id="codeField" hidden><span>설정 코드 (처음 한 번만)</span><input type="text" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PARAN-XXXX-XXXX-XXXX"></label>
     <p class="lock-msg" id="lockMsg" role="alert"></p>
     <button class="btn primary" id="lockSubmit" type="submit" disabled>열기</button>
-    <button class="btn" id="faceBtn" type="button" hidden>🙂 얼굴 인증으로 열기</button>
+    <button class="btn" id="faceBtn" type="button" hidden>🙂 얼굴·지문 인증으로 열기</button>
     <div class="lock-foot">
       <a href="../">← 홈으로</a>
       <button type="button" class="link" id="forgotBtn" hidden>암호를 잊었어요</button>
@@ -193,23 +226,26 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
     <a class="btn home" href="../" aria-label="홈으로">← 홈</a>
     <div class="title"><span id="ym"></span><small>5년 일기 달력</small></div>
     <div class="nav">
+      <span class="sync" id="syncState" role="status"></span>
       <button class="btn icon-btn" id="prevM" aria-label="이전 달">◀</button>
       <button class="btn" id="todayBtn">오늘</button>
       <button class="btn icon-btn" id="nextM" aria-label="다음 달">▶</button>
       <div class="menu">
         <button class="btn icon-btn" id="menuBtn" aria-label="메뉴">☰</button>
         <div class="menu-pop" id="menuPop">
+          <button id="syncBtn">☁️ 지금 동기화</button>
+          <button id="installBtn" hidden>📱 앱으로 설치</button>
           <button id="exportBtn">💾 백업 파일로 내보내기</button>
           <button id="importBtn">📂 백업 파일 가져오기</button>
           <button id="themeBtn">🌓 밝게/어둡게 전환</button>
-          <button id="faceMenuBtn">🙂 얼굴 인증 등록</button>
+          <button id="faceMenuBtn">🙂 얼굴·지문 인증 등록</button>
           <button id="pwMenuBtn">🔑 암호 변경</button>
           <button id="lockNowBtn">🔒 지금 잠그기</button>
         </div>
       </div>
     </div>
   </header>
-  <div class="face-tip" id="faceTip" hidden><span>🙂 이 PC에서는 얼굴 인증(Windows Hello)으로도 일기장을 열 수 있습니다.</span><button class="btn primary" id="faceTipYes">얼굴 인증 등록</button><button class="btn" id="faceTipNo">나중에</button></div>
+  <div class="face-tip" id="faceTip" hidden><span>🙂 이 기기에서는 얼굴·지문 인증으로도 일기장을 열 수 있습니다.</span><button class="btn primary" id="faceTipYes">얼굴·지문 인증 등록</button><button class="btn" id="faceTipNo">나중에</button></div>
   <div class="legend" id="legend"></div>
   <div class="cal">
     <div class="wk"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
@@ -260,15 +296,30 @@ const YCOLORS = ['--y0','--y1','--y2','--y3','--y4'];
 const WD = ['일','월','화','수','목','금','토'];
 const $ = id => document.getElementById(id);
 
-/* ---------- IndexedDB ---------- */
+/* ---------- 클라우드 ----------
+   일기와 사진은 이 브라우저에서 암호화된 뒤 서버로 올라간다. 서버에는 암호문과 날짜·수정 시각만 남는다. */
+const SB_URL = 'https://rsudnahgjcrgeecfugni.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJzdWRuYWhnamNyZ2VlY2Z1Z25pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MzQzNDYsImV4cCI6MjExMjQxMDM0Nn0._fmCHwvpuKzuanJWRH_CB7VYnq64lJKSbyGnu6n4EEk';   // 공개용(anon) 키
+async function rpc(fn,args={}){
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`,{method:'POST',
+    headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  if(!r.ok) throw new Error('서버 응답 '+r.status);
+  return r.json();
+}
+const b64 = buf => { const u=new Uint8Array(buf.buffer||buf,buf.byteOffset||0,buf.byteLength); let s=''; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const uid = () => crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+
+/* ---------- IndexedDB (이 기기의 사본 — 오프라인에서도 열고 쓸 수 있게 한다) ---------- */
 let db;
 function openDB(){
   return new Promise((res,rej)=>{
-    const r = indexedDB.open('diary5y',2);
+    const r = indexedDB.open('diary5y',3);
     r.onupgradeneeded = () => {
       const d = r.result;
       if(!d.objectStoreNames.contains('entries')) d.createObjectStore('entries',{keyPath:'date'});
-      if(!d.objectStoreNames.contains('meta')) d.createObjectStore('meta',{keyPath:'k'});   // 잠금 정보(암호로 감싼 키 등)
+      if(!d.objectStoreNames.contains('meta')) d.createObjectStore('meta',{keyPath:'k'});       // 잠금 정보, 동기화 위치
+      if(!d.objectStoreNames.contains('photos')) d.createObjectStore('photos',{keyPath:'id'});  // 암호화된 사진
     };
     // 다른 탭에 예전 버전의 일기장이 열려 있으면 저장소 구조를 바꿀 수 없어 그 탭이 닫힐 때까지 대기하게 된다
     r.onblocked = () => { $('lockDesc').textContent='다른 탭이나 창에 일기장이 열려 있어 기다리고 있습니다. 그 탭을 닫으면 바로 이어집니다.'; };
@@ -282,57 +333,177 @@ function openDB(){
 const req = r => new Promise((res,rej)=>{ r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
 function tx(mode,store='entries'){ return db.transaction(store,mode).objectStore(store); }
 const dbAll = () => req(tx('readonly').getAll());
+const entGet = k => req(tx('readonly').get(k));
+const entPut = v => req(tx('readwrite').put(v));
+const entDel = k => req(tx('readwrite').delete(k));
 const metaGet = k => req(tx('readonly','meta').get(k));
 const metaPut = v => req(tx('readwrite','meta').put(v));
+const photoGet = id => req(tx('readonly','photos').get(id));
+const photoAll = () => req(tx('readonly','photos').getAll());
+const photoPut = v => req(tx('readwrite','photos').put(v));
+const photoDel = id => req(tx('readwrite','photos').delete(id));
 // 쓰기는 한 줄로 세워 순서를 보장한다 (암호화가 비동기라 뒤섞일 수 있음)
 let writeQ = Promise.resolve();
 const queue = fn => (writeQ = writeQ.catch(()=>{}).then(fn));
-const dbPut = e => queue(async()=>{ const rec=await seal(e); await req(tx('readwrite').put(rec)); });   // 암호화를 끝낸 뒤 트랜잭션을 연다
-const dbDel = k => queue(()=>req(tx('readwrite').delete(k)));
 
 /* ---------- 암호화 ----------
-   일기와 사진은 무작위 데이터 키(AES-GCM 256)로 암호화해 저장한다.
+   일기와 사진은 무작위 데이터 키(AES-GCM 256)로 암호화한다.
    데이터 키는 암호(PBKDF2)나 기기 인증(WebAuthn)으로 만든 키로 감싸서 보관하므로,
-   잠금을 풀기 전에는 저장소를 직접 열어 봐도 내용을 읽을 수 없다. */
+   잠금을 풀기 전에는 기기 저장소나 서버를 직접 열어 봐도 내용을 읽을 수 없다. */
 const PBKDF2_ITER = 600000;
 const te = new TextEncoder(), td = new TextDecoder();
 const rnd = n => crypto.getRandomValues(new Uint8Array(n));
 const AES = {name:'AES-GCM',length:256};
-let dek = null;      // 데이터 키 — 잠금이 풀린 동안에만 메모리에 존재
-let vault = null;    // {k:'vault', salt, iter, pw:{iv,ct}, face:{mode,credId,prfSalt,iv,ct,deviceKey}|null}
+let dek = null;        // 데이터 키 — 잠금이 풀린 동안에만 메모리에 존재
+let tok = null;        // 서버 인증값(암호에서 파생한 값 또는 기기 토큰) — 역시 메모리에만
+let tokIsPw = false;
+let vault = null;      // 이 기기의 잠금 정보 {k:'vault', v:2, cloud, salt, iter, pw:{iv,ct}, face}
+let cloud = null;      // 서버 상태 {initialized, salt, iter} — 확인하지 못했으면 null
 
-async function kekFromPw(pw,salt,iter){
-  const base = await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
-  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,AES,false,['wrapKey','unwrapKey']);
+// 암호 하나에서 두 값을 만든다: 데이터 키를 감싸는 키(기기 밖으로 나가지 않음)와 서버에 내는 인증값
+async function keysFromPw(pw,salt,iter){
+  const base = await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,512));
+  return {kek:await crypto.subtle.importKey('raw',bits.slice(0,32),'AES-GCM',false,['wrapKey','unwrapKey']), auth:b64(bits.slice(32))};
 }
 async function wrapDek(kek){ const iv=rnd(12); return {iv, ct:await crypto.subtle.wrapKey('raw',dek,kek,{name:'AES-GCM',iv})}; }
 const unwrapDek = (kek,w) => crypto.subtle.unwrapKey('raw',w.ct,kek,{name:'AES-GCM',iv:w.iv},AES,true,['encrypt','decrypt']);
+const aad = d => te.encode(d);
 
-async function seal(e){
-  const photos=[];
-  for(const p of e.photos||[]){
-    if(!p._enc){ const iv=rnd(12); p._enc={iv,type:p.blob.type,data:await crypto.subtle.encrypt({name:'AES-GCM',iv},dek,await p.blob.arrayBuffer())}; }
-    photos.push({id:p.id,...p._enc});
-  }
+async function sealEntry(e){
   const iv=rnd(12);
-  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:te.encode(e.date)},dek,te.encode(JSON.stringify({text:e.text||'',updated:e.updated||0})));
-  return {date:e.date,v:2,iv,data,photos};
+  const body={text:e.text||'',updated:e.updated||0,photos:(e.photos||[]).map(p=>({id:p.id,type:p.type||'image/jpeg'}))};
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad(e.date)},dek,te.encode(JSON.stringify(body)));
+  return {date:e.date,v:3,iv,data,updated:e.updated||0,dirty:true};
 }
-async function unseal(r){
-  const meta=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv,additionalData:te.encode(r.date)},dek,r.data)));
-  const photos=[];
-  for(const p of r.photos||[]){
-    const buf=await crypto.subtle.decrypt({name:'AES-GCM',iv:p.iv},dek,p.data);
-    photos.push({id:p.id,blob:new Blob([buf],{type:p.type||'image/jpeg'}),_enc:{iv:p.iv,type:p.type,data:p.data}});
+async function openEntry(r){
+  const m=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv,additionalData:aad(r.date)},dek,r.data)));
+  const e={date:r.date,text:m.text||'',updated:r.updated||m.updated||0,photos:(m.photos||[]).map(p=>({id:p.id,type:p.type,blob:null,stored:true}))};
+  e._ids=new Set(e.photos.map(p=>p.id));
+  return e;
+}
+// 예전 형식(잠금 도입 전의 평문, 사진을 일기 안에 함께 넣던 형식)의 기록을 읽는다
+async function readOld(r){
+  if(!r.v) return {date:r.date,text:r.text||'',updated:r.updated||Date.now(),photos:(r.photos||[]).filter(p=>p.blob).map(p=>({id:String(p.id||uid()),blob:p.blob}))};
+  const m=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv,additionalData:aad(r.date)},dek,r.data)));
+  const photos=[], open=async(p,src)=>photos.push({id:p.id,blob:new Blob([await crypto.subtle.decrypt({name:'AES-GCM',iv:src.iv},dek,src.data)],{type:p.type||'image/jpeg'})});
+  if(r.v===2) for(const p of r.photos||[]) await open(p,p);
+  else for(const p of m.photos||[]){ const s=await photoGet(p.id); if(s&&s.data) await open(p,s); }
+  return {date:r.date,text:m.text||'',updated:r.updated||m.updated||Date.now(),photos};
+}
+// 일기 한 건을 기기에 저장: 새 사진은 암호화해 따로 두고, 빠진 사진은 삭제 표시를 남긴다
+const saveEntry = e => queue(async()=>{
+  for(const p of e.photos||[]) if(!p.stored){
+    const iv=rnd(12), data=await crypto.subtle.encrypt({name:'AES-GCM',iv},dek,await p.blob.arrayBuffer());
+    p.type=p.blob.type||'image/jpeg';
+    await photoPut({id:p.id,date:e.date,iv,data,synced:false}); p.stored=true;
   }
-  return {date:r.date,text:meta.text,updated:meta.updated,photos};
+  const ids=new Set((e.photos||[]).map(p=>p.id));
+  for(const id of e._ids||[]) if(!ids.has(id)) await photoPut({id,date:e.date,deleted:true,synced:false});
+  e._ids=ids;
+  const rec=await sealEntry(e);          // 암호화를 끝낸 뒤 트랜잭션을 연다
+  await entPut(rec);
+});
+const dropEntry = e => queue(async()=>{
+  for(const id of e._ids||new Set((e.photos||[]).map(p=>p.id))) await photoPut({id,date:e.date,deleted:true,synced:false});
+  await entPut({date:e.date,v:3,deleted:true,updated:e.updated||Date.now(),dirty:true});
+});
+
+/* ---------- 사진: 화면에 필요해질 때 기기 사본이나 서버에서 꺼내 푼다 ---------- */
+const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const purl = p => p.blob ? urlOf(p.blob) : (loadPhoto(p), BLANK);
+function loadPhoto(p){
+  if(p.blob) return Promise.resolve(p.blob);
+  if(p._loading) return p._loading;
+  return p._loading=(async()=>{
+    try{
+      let rec=await photoGet(p.id);
+      if((!rec||!rec.data) && tok && navigator.onLine){
+        const r=await rpc('diary_get_photo',{p_tok:tok,p_id:p.id});
+        if(r.ok && r.data){ rec={id:p.id,iv:unb64(r.iv),data:unb64(r.data).buffer,synced:true}; await photoPut(rec); } else rec=null;
+      }
+      if(rec&&rec.data){ p.blob=new Blob([await crypto.subtle.decrypt({name:'AES-GCM',iv:rec.iv},dek,rec.data)],{type:p.type||'image/jpeg'}); rerenderSoon(); }
+    }catch(err){ console.warn('사진을 불러오지 못했습니다',p.id,err); }
+    if(!p.blob) setTimeout(()=>{ p._loading=null; },15000);    // 실패하면 잠시 뒤 다시 시도할 수 있게
+    return p.blob;
+  })();
+}
+let rerT;
+function rerenderSoon(){
+  clearTimeout(rerT);
+  rerT=setTimeout(()=>{ renderCal(); if(cur){ renderPhotos(); if(view==='compare') renderCompare(); else renderPast(); } },120);
 }
 
-/* ---------- 기기 인증 (Windows Hello 얼굴·지문·PIN 등) ---------- */
+/* ---------- 동기화 ---------- */
+let syncing=false, syncAgain=false, syncT=null;
+const SYNC_TEXT={ok:'☁️ 동기화됨',busy:'☁️ 동기화 중…',off:'📴 오프라인',err:'⚠️ 동기화 안 됨'};
+function setSync(s,detail){ const el=$('syncState'); el.dataset.s=s; el.textContent=SYNC_TEXT[s]+(s==='busy'&&detail?' '+detail:''); el.title=detail||''; }
+const syncSoon = (ms=1200) => { clearTimeout(syncT); syncT=setTimeout(syncNow,ms); };
+async function syncNow(){
+  if(!dek||!tok) return;
+  if(!navigator.onLine){ setSync('off','연결되면 자동으로 올라갑니다'); return; }
+  if(syncing){ syncAgain=true; return; }
+  syncing=true; setSync('busy');
+  const chk = r => { if(r&&r.error){ const e=new Error(r.error); e.code=r.error; throw e; } return r; };
+  try{
+    await writeQ;
+    // 1) 사진 올리기 (다른 기기가 일기를 받자마자 사진을 찾을 수 있도록 먼저)
+    const ph=(await photoAll()).filter(p=>!p.synced); let n=0;
+    for(const p of ph){
+      setSync('busy',`사진 ${++n}/${ph.length}`);
+      if(p.deleted){ chk(await rpc('diary_del_photo',{p_tok:tok,p_id:p.id})); const c=await photoGet(p.id); if(c&&c.deleted) await photoDel(p.id); }
+      else{ chk(await rpc('diary_put_photo',{p_tok:tok,p_id:p.id,p_date:p.date||'',p_iv:b64(p.iv),p_data:b64(p.data)})); const c=await photoGet(p.id); if(c&&!c.deleted) await photoPut({...c,synced:true}); }
+    }
+    // 2) 일기 올리기
+    for(const r of await dbAll()){
+      if(!r.dirty||r.v!==3) continue;
+      if(r.deleted){ chk(await rpc('diary_delete',{p_tok:tok,p_date:r.date,p_updated:r.updated})); const c=await entGet(r.date); if(c&&c.deleted&&c.updated===r.updated) await entDel(r.date); }
+      else{ chk(await rpc('diary_push',{p_tok:tok,p_date:r.date,p_iv:b64(r.iv),p_data:b64(r.data),p_updated:r.updated})); const c=await entGet(r.date); if(c&&!c.deleted&&c.updated===r.updated) await entPut({...c,dirty:false}); }
+    }
+    // 3) 다른 기기에서 바뀐 내용 받기 — 같은 날짜가 양쪽에서 바뀌었으면 나중에 고친 쪽을 남긴다
+    const st=(await metaGet('sync'))||{k:'sync',seq:0};
+    const res=chk(await rpc('diary_pull',{p_tok:tok,p_since:st.seq}));
+    let changed=false;
+    for(const x of res.entries){
+      const loc=await entGet(x.date);
+      if(loc && (loc.updated>x.updated || loc.updated===x.updated)) continue;
+      if(x.deleted){
+        if(loc) await entDel(x.date);
+        if(entries.delete(x.date)) changed=true;
+        if(cur===x.date && document.activeElement!==$('txt')) $('txt').value='';
+      }else{
+        const rec={date:x.date,v:3,iv:unb64(x.iv),data:unb64(x.data).buffer,updated:x.updated,dirty:false};
+        let e; try{ e=await openEntry(rec); }catch(err){ console.error('받은 기록을 열 수 없습니다',x.date,err); continue; }
+        await entPut(rec);
+        const old=entries.get(x.date);
+        if(old) for(const p of e.photos){ const o=old.photos.find(q=>q.id===p.id); if(o&&o.blob) p.blob=o.blob; }
+        entries.set(x.date,e); changed=true;
+        if(cur===x.date && document.activeElement!==$('txt')){ $('txt').value=e.text; $('saveState').textContent='다른 기기에서 수정됨'; }
+      }
+    }
+    st.seq=res.seq; await metaPut(st);
+    if(changed) rerenderSoon();
+    setSync('ok','마지막 동기화 '+new Date().toLocaleTimeString());
+  }catch(err){
+    if(err.code==='auth') setSync('err','이 기기의 인증이 더 이상 유효하지 않습니다. 잠근 뒤 암호로 다시 열어 주세요.');
+    else if(err.code==='uninit') setSync('err','클라우드 설정이 끝나지 않았습니다. 잠근 뒤 다시 열어 설정 코드를 입력해 주세요.');
+    else if((err.code||'').startsWith('locked')) setSync('err','암호 오류가 반복되어 서버가 잠시 잠겼습니다.');
+    else setSync(navigator.onLine?'err':'off','연결되면 자동으로 다시 시도합니다 ('+err.message+')');
+  }finally{
+    syncing=false;
+    if(syncAgain){ syncAgain=false; syncSoon(300); }
+  }
+}
+window.addEventListener('online',()=>syncSoon(200));
+window.addEventListener('offline',()=>{ if(dek) setSync('off','연결되면 자동으로 올라갑니다'); });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && dek) syncSoon(200); });
+setInterval(()=>{ if(dek && !document.hidden) syncNow(); },60000);
+
+/* ---------- 기기 인증 (Windows Hello, Face ID, 지문 등) ---------- */
 const faceAvailable = async () => { try{ return !!window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); }catch{ return false; } };
 const prfKek = async secret => crypto.subtle.deriveKey(
-  {name:'HKDF',hash:'SHA-256',salt:new Uint8Array(0),info:te.encode('diary5y-face')},
-  await crypto.subtle.importKey('raw',secret,'HKDF',false,['deriveKey']),AES,false,['wrapKey','unwrapKey']);
+  {name:'HKDF',hash:'SHA-256',salt:new Uint8Array(0),info:te.encode('diary5y-face-v2')},
+  await crypto.subtle.importKey('raw',secret,'HKDF',false,['deriveKey']),AES,false,['encrypt','decrypt']);
 async function faceAssert(face){
   const pk={challenge:rnd(32),allowCredentials:[{type:'public-key',id:face.credId}],userVerification:'required',timeout:60000};
   if(face.mode==='prf') pk.extensions={prf:{eval:{first:face.prfSalt}}};
@@ -348,11 +519,12 @@ async function faceKek(face,cred){
 }
 async function registerFace(){
   if(!await faceAvailable()){
-    alert('이 PC·브라우저에서는 기기 인증을 사용할 수 없습니다.\nWindows 설정 > 계정 > 로그인 옵션에서 얼굴 인식(Windows Hello)을 먼저 켜 주세요.');
+    alert('이 기기·브라우저에서는 기기 인증을 사용할 수 없습니다.\n기기 설정에서 얼굴 인식이나 지문(Windows Hello, Face ID 등)을 먼저 켜 주세요.');
     return;
   }
+  if(!navigator.onLine){ alert('얼굴·지문 인증 등록은 인터넷에 연결된 상태에서 할 수 있습니다.'); return; }
   try{
-    const face={mode:'prf',prfSalt:rnd(32)};
+    const face={v:2,mode:'prf',prfSalt:rnd(32)};
     const cred=await navigator.credentials.create({publicKey:{
       challenge:rnd(32), rp:{name:'5년 일기 달력'},
       user:{id:rnd(16),name:'diary',displayName:'일기장 주인'},
@@ -369,31 +541,42 @@ async function registerFace(){
     else{
       // 인증 장치가 키 파생(PRF)을 지원하지 않으면, 밖으로 꺼낼 수 없는 키를 이 브라우저에 두고 인증 통과 시에만 사용한다
       face.mode='device';
-      face.deviceKey=await crypto.subtle.generateKey(AES,false,['wrapKey','unwrapKey']);
+      face.deviceKey=await crypto.subtle.generateKey(AES,false,['encrypt','decrypt']);
       kek=face.deviceKey;
     }
-    Object.assign(face,await wrapDek(kek));
+    // 이 기기 전용 토큰을 서버에 등록하고, 데이터 키와 함께 기기 인증으로만 풀리는 꾸러미에 넣어 둔다
+    const dev=b64(rnd(32));
+    const r=await rpc('diary_add_device',{p_tok:tok,p_device:dev,p_label:(navigator.userAgentData?.platform||navigator.platform||'').slice(0,40)});
+    if(r.error) throw new Error('서버에 기기를 등록하지 못했습니다 ('+r.error+')');
+    face.iv=rnd(12);
+    face.ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:face.iv},kek,te.encode(JSON.stringify({dek:b64(await crypto.subtle.exportKey('raw',dek)),tok:dev})));
     vault.face=face; await metaPut(vault); syncLockMenu();
-    toast('얼굴 인증을 등록했습니다');
-  }catch(err){ if(err.name!=='NotAllowedError') alert('얼굴 인증 등록에 실패했습니다: '+err.message); }
+    toast('얼굴·지문 인증을 등록했습니다');
+  }catch(err){ if(err.name!=='NotAllowedError') alert('얼굴·지문 인증 등록에 실패했습니다: '+err.message); }
 }
 
 /* ---------- 잠금 화면 ---------- */
 let lockMode='unlock';
 const lockMsg = (m,info) => { const el=$('lockMsg'); el.textContent=m; el.classList.toggle('info',!!info); };
-function busy(b){ ['pw','pw2','lockSubmit','faceBtn'].forEach(id=>$(id).disabled=b); }
+function busy(b){ ['pw','pw2','code','lockSubmit','faceBtn'].forEach(id=>$(id).disabled=b); }
+const needCode = () => !!cloud && !cloud.initialized && lockMode!=='change';
 function showLock(mode){
   lockMode=mode;
   const setup=mode==='setup', change=mode==='change';
   $('lockTitle').textContent = setup?'일기장 암호 만들기':change?'암호 변경':'잠긴 일기장';
-  $('lockDesc').textContent = setup?'일기는 이 암호로 암호화되어 이 브라우저에만 저장됩니다. 암호를 잊으면 복구할 수 없으니 꼭 기억해 두세요.'
-    :change?'새 암호를 입력해 주세요. 4자 이상이어야 합니다.'
-    :vault.face?'암호를 입력하거나 얼굴 인증으로 열어 주세요.':'암호를 입력해 주세요.';
-  $('pw').value=$('pw2').value='';
+  $('lockDesc').textContent =
+    setup ? '일기는 이 암호로 암호화된 뒤 클라우드에 저장되어, PC·휴대폰·태블릿 어디서든 같은 암호로 열 수 있습니다. 암호를 잊으면 복구할 수 없으니 꼭 기억해 두세요.'
+    : change ? '새 암호를 입력해 주세요. 4자 이상이어야 하며, 다른 기기에서도 새 암호로 열게 됩니다.'
+    : !vault ? '이 기기에서 처음 여는 일기장입니다. 암호를 입력하면 클라우드에 있는 일기를 불러옵니다.'
+    : needCode() ? '클라우드 동기화를 처음 켭니다. 쓰던 암호와 설정 코드를 입력하면 이 기기의 일기가 클라우드로 올라갑니다.'
+    : !cloud ? '서버에 연결하지 못했습니다. 이 기기에 저장된 일기를 열고, 연결되면 자동으로 동기화합니다.'
+    : vault.face ? '암호를 입력하거나 얼굴·지문 인증으로 열어 주세요.' : '암호를 입력해 주세요.';
+  $('pw').value=$('pw2').value=$('code').value='';
   $('pw').autocomplete=(setup||change)?'new-password':'current-password';
   $('pw2Field').hidden=!(setup||change);
+  $('codeField').hidden=!needCode();
   $('lockSubmit').textContent=setup?'암호 설정하고 열기':change?'암호 변경':'열기';
-  $('faceBtn').hidden=!(mode==='unlock'&&vault.face);
+  $('faceBtn').hidden=!(mode==='unlock'&&vault&&vault.face);
   $('forgotBtn').hidden=mode!=='unlock';
   $('cancelBtn').hidden=!change;
   lockMsg(''); busy(false);
@@ -402,14 +585,64 @@ function showLock(mode){
 }
 async function enter(){
   lockMsg('일기를 여는 중…',true);
+  let failed=0;
   for(const r of await dbAll()){
-    if(r.v===2){ try{ entries.set(r.date,await unseal(r)); }catch(err){ console.error('복호화 실패',r.date,err); } }
-    else{ const e={date:r.date,text:r.text||'',updated:r.updated,photos:r.photos||[]}; entries.set(e.date,e); await dbPut(e); }   // 잠금 도입 전 기록은 이때 암호화해 다시 저장
+    if(r.deleted) continue;
+    try{
+      if(r.v===3){ entries.set(r.date,await openEntry(r)); continue; }
+      const e=await readOld(r); e._ids=new Set(); entries.set(e.date,e); await saveEntry(e);   // 예전 형식은 이때 새 형식으로 바꿔 저장 (다음 동기화 때 올라간다)
+    }catch(err){ failed++; console.error('열 수 없는 기록',r.date,err); }
   }
   $('lock').hidden=true; $('app').hidden=false;
   syncLockMenu(); renderCal(); armIdle();
+  if(failed) toast(`이 기기에 다른 암호로 잠긴 예전 일기 ${failed}건은 열지 못했습니다`);
+  syncNow();
   let skipTip=false; try{ skipTip=!!localStorage.getItem('diary5y-facetip'); }catch{}
   if(!vault.face && !skipTip && await faceAvailable()) $('faceTip').hidden=false;
+}
+const authFail = code => {
+  busy(false);
+  if((code||'').startsWith('locked')){ const s=+code.split(':')[1]||0; lockMsg(`암호 오류가 반복되어 잠겼습니다. 약 ${Math.max(1,Math.ceil(s/60))}분 뒤에 다시 시도해 주세요.`); }
+  else if(code==='setup') lockMsg('설정 코드가 맞지 않습니다.');
+  else if(code==='exists') lockMsg('이미 다른 기기에서 설정을 마쳤습니다. 새로고침한 뒤 그 암호로 열어 주세요.');
+  else lockMsg('암호가 맞지 않습니다.');
+  $('pw').select();
+};
+// 다른 키로 잠겨 있던 이 기기의 기록을 새 키로 다시 암호화한다
+async function rekeyLocal(newDek){
+  const olds=[];
+  for(const r of await dbAll()){ if(r.deleted||!r.v) continue; try{ olds.push(await readOld(r)); }catch{} }
+  dek=newDek;
+  for(const e of olds){ e._ids=new Set(); await saveEntry(e); }
+}
+async function unlockWithPassword(pw){
+  if(cloud && cloud.initialized){
+    const k=await keysFromPw(pw,unb64(cloud.salt),cloud.iter);
+    const r=await rpc('diary_login',{p_tok:k.auth});
+    if(r.error) return authFail(r.error);
+    const w={iv:unb64(r.wrap_iv),ct:unb64(r.wrap_ct).buffer};
+    const cdek=await unwrapDek(k.kek,w);
+    if(vault && !vault.cloud){
+      // 이 기기에 클라우드 연결 전의 일기장이 남아 있으면 같은 암호로 풀어 클라우드 쪽에 합친다
+      try{ dek=await unwrapDek((await keysFromPw(pw,vault.salt,vault.iter)).kek,vault.pw); await rekeyLocal(cdek); }catch{}
+    }
+    dek=cdek; tok=k.auth; tokIsPw=true;
+    vault={k:'vault',v:2,cloud:true,salt:unb64(cloud.salt),iter:cloud.iter,pw:w,face:(vault&&vault.cloud&&vault.face&&vault.face.v===2)?vault.face:null};
+    await metaPut(vault);
+    return enter();
+  }
+  const k=await keysFromPw(pw,vault.salt,vault.iter);
+  try{ dek=await unwrapDek(k.kek,vault.pw); }catch{ return authFail('auth'); }
+  if(cloud && !cloud.initialized){
+    // 클라우드 첫 설정: 쓰던 키를 그대로 올려 이 기기의 일기가 이어지게 한다
+    const r=await rpc('diary_init',{p_setup:$('code').value,p_auth:k.auth,p_salt:b64(vault.salt),p_iter:vault.iter,p_wrap_iv:b64(vault.pw.iv),p_wrap_ct:b64(vault.pw.ct)});
+    if(r.error){ dek=null; return authFail(r.error); }
+    cloud.initialized=true;
+    vault.cloud=true; vault.v=2; if(vault.face&&vault.face.v!==2) vault.face=null;
+    await metaPut(vault);
+  }
+  tok=k.auth; tokIsPw=true;
+  return enter();
 }
 $('lockForm').onsubmit = async ev => {
   ev.preventDefault();
@@ -418,53 +651,58 @@ $('lockForm').onsubmit = async ev => {
     if(pw.length<4) return lockMsg('암호는 4자 이상으로 정해 주세요.');
     if(pw!==$('pw2').value) return lockMsg('두 암호가 서로 다릅니다.');
   }
+  if(needCode() && !$('code').value.trim()) return lockMsg('설정 코드를 입력해 주세요.');
   busy(true); lockMsg('확인 중…',true);
   try{
-    if(lockMode==='unlock'){
-      try{ dek=await unwrapDek(await kekFromPw(pw,vault.salt,vault.iter),vault.pw); }
-      catch{ busy(false); lockMsg('암호가 맞지 않습니다.'); $('pw').select(); return; }
-      await enter();
-    }else{
-      const fresh=lockMode==='setup';
-      if(fresh){ dek=await crypto.subtle.generateKey(AES,true,['encrypt','decrypt']); vault={k:'vault',v:1,face:null}; }
-      vault.salt=rnd(16); vault.iter=PBKDF2_ITER;
-      vault.pw=await wrapDek(await kekFromPw(pw,vault.salt,vault.iter));
-      await metaPut(vault);
-      if(fresh) await enter(); else{ $('lock').hidden=true; toast('암호를 변경했습니다'); }
-    }
-  }catch(err){ busy(false); lockMsg('문제가 생겼습니다: '+err.message); }
+    if(lockMode==='unlock') return await unlockWithPassword(pw);
+    const fresh=lockMode==='setup';
+    if(!navigator.onLine){ busy(false); return lockMsg('인터넷에 연결된 상태에서 다시 시도해 주세요.'); }
+    if(fresh) dek=await crypto.subtle.generateKey(AES,true,['encrypt','decrypt']);
+    const salt=rnd(16), k=await keysFromPw(pw,salt,PBKDF2_ITER), w=await wrapDek(k.kek);
+    const args={p_auth:k.auth,p_salt:b64(salt),p_iter:PBKDF2_ITER,p_wrap_iv:b64(w.iv),p_wrap_ct:b64(w.ct)};
+    const r=fresh ? await rpc('diary_init',{p_setup:$('code').value,...args}) : await rpc('diary_set_password',{p_tok:tok,...args});
+    if(r.error){ if(fresh) dek=null; return authFail(r.error); }
+    vault={k:'vault',v:2,cloud:true,salt,iter:PBKDF2_ITER,pw:w,face:fresh?null:vault.face};
+    await metaPut(vault);
+    if(fresh){ cloud={initialized:true,salt:b64(salt),iter:PBKDF2_ITER}; tok=k.auth; tokIsPw=true; await enter(); }
+    else{ if(tokIsPw) tok=k.auth; $('lock').hidden=true; toast('암호를 변경했습니다'); }
+  }catch(err){ busy(false); lockMsg(navigator.onLine?'문제가 생겼습니다: '+err.message:'서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.'); }
 };
 $('faceBtn').onclick = async () => {
   busy(true); lockMsg('기기 인증 창을 확인해 주세요…',true);
-  try{ const f=vault.face; dek=await unwrapDek(await faceKek(f,await faceAssert(f)),f); await enter(); }
-  catch(err){ busy(false); lockMsg(err.name==='NotAllowedError'?'얼굴 인증이 취소되었습니다.':'얼굴 인증에 실패했습니다. 암호로 열어 주세요.'); }
+  try{
+    const f=vault.face, kek=await faceKek(f,await faceAssert(f));
+    const box=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:f.iv},kek,f.ct)));
+    dek=await crypto.subtle.importKey('raw',unb64(box.dek),'AES-GCM',true,['encrypt','decrypt']);
+    tok=box.tok; tokIsPw=false;
+    await enter();
+  }catch(err){ busy(false); lockMsg(err.name==='NotAllowedError'?'인증이 취소되었습니다.':'기기 인증에 실패했습니다. 암호로 열어 주세요.'); }
 };
 $('cancelBtn').onclick = () => { $('lock').hidden=true; };
-$('forgotBtn').onclick = () => {
-  if(!confirm('암호 없이는 저장된 일기를 복구할 수 없습니다.\n일기장을 초기화하면 이 브라우저에 저장된 모든 일기와 사진이 삭제됩니다. 계속할까요?')) return;
-  if(!confirm('정말 모든 일기를 삭제하고 처음부터 시작할까요? 되돌릴 수 없습니다.')) return;
-  db.close();
-  const r=indexedDB.deleteDatabase('diary5y');
-  r.onsuccess=r.onerror=r.onblocked=()=>location.reload();
-};
-function syncLockMenu(){ $('faceMenuBtn').textContent = vault?.face ? '🙂 얼굴 인증 해제' : '🙂 얼굴 인증 등록'; if(vault?.face) $('faceTip').hidden=true; }
+$('forgotBtn').onclick = () => alert('일기는 암호로 암호화되어 있어, 암호 없이는 누구도 복구할 수 없습니다.\n\n얼굴·지문 인증을 등록해 둔 기기가 있다면 그 기기에서 일기장을 연 뒤 메뉴(☰) > 암호 변경에서 새 암호를 정할 수 있습니다.');
+function syncLockMenu(){ $('faceMenuBtn').textContent = vault?.face ? '🙂 얼굴·지문 인증 해제' : '🙂 얼굴·지문 인증 등록'; if(vault?.face) $('faceTip').hidden=true; }
 $('faceTipYes').onclick = () => registerFace();
 $('faceTipNo').onclick = () => { $('faceTip').hidden=true; try{ localStorage.setItem('diary5y-facetip','1'); }catch{} };
 $('faceMenuBtn').onclick = async () => {
   if(!vault.face) return registerFace();
-  if(!confirm('얼굴 인증을 해제할까요? 이후에는 암호로만 열 수 있습니다.')) return;
-  vault.face=null; await metaPut(vault); syncLockMenu(); toast('얼굴 인증을 해제했습니다');
+  if(!tokIsPw) return alert('지금은 얼굴·지문 인증으로 열려 있습니다. 해제하려면 잠근 뒤 암호로 열어 주세요.');
+  if(!confirm('이 기기의 얼굴·지문 인증을 해제할까요? 이후에는 암호로만 열 수 있습니다.')) return;
+  vault.face=null; await metaPut(vault); syncLockMenu(); toast('얼굴·지문 인증을 해제했습니다');
 };
 $('pwMenuBtn').onclick = () => showLock('change');
+$('syncBtn').onclick = () => { syncNow(); toast(navigator.onLine?'동기화를 시작했습니다':'오프라인 상태입니다. 연결되면 자동으로 동기화합니다'); };
 // 잠그면 페이지를 새로 읽어 메모리에 남은 키와 내용을 모두 비운다
-async function lockNow(){ try{ await flushSave(); await writeQ; }catch{} location.reload(); }
+async function lockNow(){
+  try{ await flushSave(); await writeQ; await Promise.race([syncNow(),new Promise(r=>setTimeout(r,2500))]); }catch{}
+  location.reload();
+}
 $('lockNowBtn').onclick = lockNow;
 const IDLE_MS = 10*60*1000;         // 조작이 없으면 10분 뒤 자동 잠금
 let idleT;
 function armIdle(){ clearTimeout(idleT); idleT=setTimeout(lockNow,IDLE_MS); }
 ['pointerdown','keydown','input'].forEach(t=>document.addEventListener(t,()=>{ if(dek) armIdle(); },true));
 
-const entries = new Map();          // date -> {date,text,photos:[{id,blob}],updated}
+const entries = new Map();          // date -> {date,text,photos:[{id,type,blob}],updated} — 사진 blob은 필요할 때 채워진다
 const urlCache = new WeakMap();
 const urlOf = blob => { let u=urlCache.get(blob); if(!u){u=URL.createObjectURL(blob);urlCache.set(blob,u);} return u; };
 
@@ -510,9 +748,9 @@ function renderCal(){
     const w=dt.getDay(); if(w===0)c.classList.add('sun'); if(w===6)c.classList.add('sat');
     if(k===TODAY) c.classList.add('today');
     let html='';
-    if(e?.photos?.length){ c.classList.add('has-photo'); html+=`<div class="thumb" style="background-image:url(${urlOf(e.photos[0].blob)})"></div>`; }
+    if(e?.photos?.length){ c.classList.add('has-photo'); html+=`<div class="thumb" style="background-image:url(${purl(e.photos[0])})"></div>`; }
     html+=`<span class="num">${d}</span>`;
-    if(e?.text) html+=`<span class="snip"></span>`;
+    if(e?.text){ c.classList.add('has-text'); html+=`<span class="snip"></span>`; }
     let dots='';
     for(let i=1;i<YEARS;i++){
       const pk = key(y-i,m,d);
@@ -537,8 +775,9 @@ function getEntry(k){ return entries.get(k) || {date:k,text:'',photos:[]}; }
 
 async function persist(e){
   e.updated = Date.now();
-  if(isEmpty(e)){ entries.delete(e.date); await dbDel(e.date); }
-  else { entries.set(e.date,e); await dbPut(e); }
+  if(isEmpty(e)){ entries.delete(e.date); await dropEntry(e); }
+  else { entries.set(e.date,e); await saveEntry(e); }
+  syncSoon();
 }
 function openDay(k){
   flushSave();
@@ -599,8 +838,8 @@ function renderPhotos(){
   (e.photos||[]).forEach(p=>{
     const el=document.createElement('div'); el.className='ph';
     el.innerHTML=`<img alt="사진"><button class="del" title="사진 삭제">×</button>`;
-    el.querySelector('img').src=urlOf(p.blob);
-    el.querySelector('img').onclick=()=>openLB(p.blob);
+    el.querySelector('img').src=purl(p);
+    el.querySelector('img').onclick=()=>openLB(p);
     el.querySelector('.del').onclick=async()=>{
       if(!confirm('이 사진을 삭제할까요?')) return;
       flushSave();
@@ -634,14 +873,15 @@ async function addPhotos(files){
   const k=cur; $('saveState').textContent='사진 저장 중…';
   const blobs = await Promise.all(imgs.map(shrink));
   const e=getEntry(k); e.text = k===cur ? $('txt').value : e.text;
-  e.photos=[...(e.photos||[]), ...blobs.map(b=>({id:crypto.randomUUID?.()||String(Math.random()),blob:b}))];
+  e.photos=[...(e.photos||[]), ...blobs.map(b=>({id:uid(),blob:b,type:b.type||'image/jpeg'}))];
   await persist(e);
   if(k===cur){ renderPhotos(); $('saveState').textContent='저장됨 ✓'; if(view==='compare') renderCompare(); }
 }
 $('delEntry').onclick=async()=>{
   if(!confirm('이 날의 일기와 사진을 모두 삭제할까요?')) return;
   clearTimeout(saveTimer); saveTimer=null;
-  entries.delete(cur); await dbDel(cur);
+  const gone=entries.get(cur);
+  if(gone){ gone.updated=Date.now(); entries.delete(cur); await dropEntry(gone); syncSoon(); }
   $('txt').value=''; $('saveState').textContent=''; renderPhotos();
   if(view==='compare') renderCompare();
   toast('삭제했습니다');
@@ -665,7 +905,7 @@ function renderPast(){
     else{
       if(e.text){ const t=document.createElement('div'); t.className='tl-text'; t.textContent=e.text; card.appendChild(t); }
       if(e.photos?.length){ const s=document.createElement('div'); s.className='strip';
-        e.photos.forEach(ph=>{ const im=document.createElement('img'); im.src=urlOf(ph.blob); im.alt=''; im.onclick=()=>openLB(ph.blob); s.appendChild(im); });
+        e.photos.forEach(ph=>{ const im=document.createElement('img'); im.src=purl(ph); im.alt=''; im.onclick=()=>openLB(ph); s.appendChild(im); });
         card.appendChild(s); }
     }
     const go=card.querySelector('.tl-go'); if(go) go.onclick=()=>{ viewY=p.y; viewM=p.m; openDay(p.k); };
@@ -684,7 +924,7 @@ function renderCompare(){
     if(p.valid && !isEmpty(e)){
       if(e.text){ const t=document.createElement('div'); t.className='tl-text'; t.textContent=e.text; b.appendChild(t); }
       if(e.photos?.length){ const g=document.createElement('div'); g.className='photos';
-        e.photos.forEach(ph=>{ const w=document.createElement('div'); w.className='ph'; const im=document.createElement('img'); im.src=urlOf(ph.blob); im.alt=''; im.onclick=()=>openLB(ph.blob); w.appendChild(im); g.appendChild(w); });
+        e.photos.forEach(ph=>{ const w=document.createElement('div'); w.className='ph'; const im=document.createElement('img'); im.src=purl(ph); im.alt=''; im.onclick=()=>openLB(ph); w.appendChild(im); g.appendChild(w); });
         b.appendChild(g); }
     } else if(p.valid) b.innerHTML='<div class="tl-empty">기록 없음</div>';
     if(p.valid && p.i!==0){ const go=document.createElement('button'); go.className='btn'; go.style.marginTop='12px'; go.textContent=isEmpty(e)?'작성하기':'이 날 편집';
@@ -708,7 +948,11 @@ function setView(v){
 $('viewSeg').onclick=ev=>{ const v=ev.target.dataset?.v; if(v) setView(v); };
 
 /* lightbox */
-function openLB(blob){ $('lbImg').src=urlOf(blob); $('lb').classList.add('open'); }
+async function openLB(p){
+  const b=await loadPhoto(p);
+  if(!b) return toast('사진을 아직 불러오지 못했습니다');
+  $('lbImg').src=urlOf(b); $('lb').classList.add('open');
+}
 $('lbClose').onclick=()=>$('lb').classList.remove('open');
 $('lb').onclick=ev=>{ if(ev.target===$('lb')) $('lb').classList.remove('open'); };
 
@@ -720,7 +964,11 @@ const dataToBlob = async u => (await fetch(u)).blob();
 $('exportBtn').onclick=async()=>{
   flushSave();
   const out=[];
-  for(const e of entries.values()) out.push({date:e.date,text:e.text,updated:e.updated,photos:await Promise.all((e.photos||[]).map(p=>blobToData(p.blob)))});
+  toast('사진을 모으는 중…');
+  for(const e of entries.values()){
+    const blobs=(await Promise.all((e.photos||[]).map(loadPhoto))).filter(Boolean);
+    out.push({date:e.date,text:e.text,updated:e.updated,photos:await Promise.all(blobs.map(blobToData))});
+  }
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'diary5y',version:1,entries:out})],{type:'application/json'}));
   a.download=`일기백업-${TODAY}.json`; a.click();
@@ -735,10 +983,11 @@ $('importIn').onchange=async ev=>{
     for(const r of data.entries||[]){
       if(!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) continue;
       const e={date:r.date,text:r.text||'',updated:r.updated||Date.now(),photos:[]};
-      for(const u of r.photos||[]) e.photos.push({id:String(Math.random()).slice(2),blob:await dataToBlob(u)});
-      entries.set(e.date,e); await dbPut(e); n++;
+      for(const u of r.photos||[]){ const blob=await dataToBlob(u); e.photos.push({id:uid(),blob,type:blob.type||'image/jpeg'}); }
+      e._ids=entries.get(e.date)?._ids;      // 같은 날짜의 기존 사진은 교체되므로 삭제 표시를 남긴다
+      entries.set(e.date,e); await saveEntry(e); n++;
     }
-    renderCal(); toast(`${n}개의 일기를 가져왔습니다`);
+    renderCal(); syncSoon(300); toast(`${n}개의 일기를 가져왔습니다 · 클라우드로 올리는 중`);
   }catch(err){ alert('백업 파일을 읽을 수 없습니다: '+err.message); }
 };
 $('themeBtn').onclick=()=>{
@@ -746,7 +995,18 @@ $('themeBtn').onclick=()=>{
   r.dataset.theme = r.dataset.theme==='dark'?'light':'dark'; try{localStorage.setItem('theme-v2',r.dataset.theme);}catch{}
 };
 
-let tt; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2200); }
+let installEvt=null;
+window.addEventListener('beforeinstallprompt',ev=>{ ev.preventDefault(); installEvt=ev; $('installBtn').hidden=false; });
+window.addEventListener('appinstalled',()=>{ installEvt=null; $('installBtn').hidden=true; });
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if(/iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone) $('installBtn').hidden=false;   // iOS는 설치 창을 띄울 수 없어 방법을 안내한다
+$('installBtn').onclick=async()=>{
+  if(installEvt){ installEvt.prompt(); await installEvt.userChoice; installEvt=null; $('installBtn').hidden=true; }
+  else alert('Safari 아래쪽의 공유 버튼을 누른 뒤 "홈 화면에 추가"를 선택하면 앱처럼 설치됩니다.');
+};
+if('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(()=>{});
+
+let tt; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2600); }
 
 /* ---------- boot ---------- */
 const bootHint = setTimeout(()=>{ if(!vault && lockMode==='unlock' && $('pw').disabled && $('lockDesc').textContent.startsWith('잠시만'))
@@ -754,7 +1014,14 @@ const bootHint = setTimeout(()=>{ if(!vault && lockMode==='unlock' && $('pw').di
 if(!(window.isSecureContext && window.crypto?.subtle)){
   $('lockDesc').textContent='일기장은 https 주소(또는 localhost)에서만 열 수 있습니다.';
 }else{
-  openDB().then(async d=>{ db=d; vault=await metaGet('vault'); showLock(vault?'unlock':'setup'); })
+  openDB().then(async d=>{
+    db=d; vault=await metaGet('vault');
+    if(vault && vault.face && vault.face.v!==2){ vault.face=null; }     // 예전 방식의 얼굴 인증 등록은 다시 등록해야 한다
+    try{ cloud=await rpc('diary_status'); }catch{ cloud=null; }
+    if(vault) showLock('unlock');
+    else if(!cloud) $('lockDesc').textContent='이 기기에서 처음 여는 일기장입니다. 인터넷에 연결한 뒤 새로고침해 주세요.';
+    else showLock(cloud.initialized?'unlock':'setup');
+  })
     .catch(err=>{ $('lockDesc').textContent='이 브라우저에서는 저장소(IndexedDB)를 사용할 수 없어 일기장을 열 수 없습니다. ('+err+')'; });
 }
 })();

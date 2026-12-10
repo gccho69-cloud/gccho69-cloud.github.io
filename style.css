@@ -107,6 +107,9 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--accent-2); outl
   color: var(--on-accent); box-shadow: var(--shadow);
 }
 .btn-ghost { background: var(--surface); border: 2px solid var(--accent-2); color: var(--text); }
+button.btn { font: inherit; font-weight: 700; cursor: pointer; }
+.site-header { padding-top: env(safe-area-inset-top); }
+.site-footer { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
 
 /* ===== 섹션 공통 ===== */
 .section { padding: 72px 20px; }
